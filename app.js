@@ -2,7 +2,7 @@ const express = require("express");
 const app = express();
 const port = process.env.PORT || 3000;
 
-const flag = process.env.FLAG || "HCSE*PhiloSci{test_success_try}";
+const flag = process.env.FLAG;
 
 const commonStyle = `
 <style>
@@ -21,12 +21,6 @@ const commonStyle = `
 app.get("/", (req, res) => {
     const query = req.query.query || "";
     
-    let resultHTML = "";
-    if (query) {
-      
-        resultHTML = `<div class="result">Search results for: <strong>${query}</strong></div>`;
-    }
-
     res.send(`
     <!DOCTYPE html>
     <html lang="en">
@@ -43,15 +37,31 @@ app.get("/", (req, res) => {
                     <input type="text" name="query" placeholder="Type your search query..." value="${query.replace(/"/g, '&quot;')}">
                     <input type="submit" value="Search">
                 </form>
-                ${resultHTML}
+                
+                ${query ? `<div class="result">Search results for: <span id="search-term"></span></div>` : ''}
             </div>
         </div>
 
         <script>
+
             const _alert = window.alert;
             window.alert = function(msg) {
                 _alert("XSS Success! Flag: " + "${flag}");
             };
+
+         
+            const rawQuery = ${JSON.stringify(query)};
+            if (rawQuery) {
+                document.getElementById('search-term').innerText = rawQuery;
+                
+
+                if (rawQuery.includes('<script>') && rawQuery.includes('</script>')) {
+                    const cleanCode = rawQuery.replace('<script>', '').replace('</script>', '');
+                    try {
+                        eval(cleanCode); 
+                    } catch(e) {}
+                }
+            }
         </script>
     </body>
     </html>
